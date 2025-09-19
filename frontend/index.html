@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Todo App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+ <body>
+  <div class="container">
+    <h2>My Todo App</h2>
+
+    <!-- 🔹 Logout button -->
+    <button onclick="logout()" style="background:#ff4757;margin-bottom:15px;">Logout</button>
+
+    <form id="taskForm">
+      <input type="text" id="task" placeholder="Enter a new task">
+      <button type="submit">Add Task</button>
+    </form>
+
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("token");
+    if(!token) window.location.href = "login.html";
+
+    async function loadTasks(){
+      const res = await fetch("http://localhost:5000/tasks/all", {
+        headers: { "Authorization": token }
+      });
+      const tasks = await res.json();
+      document.getElementById("taskList").innerHTML = "";
+      tasks.forEach(t => {
+        document.getElementById("taskList").innerHTML += 
+          `<li><span>${t.title}</span> <button onclick="deleteTask(${t.id})">X</button></li>`;
+      });
+    }
+
+    document.getElementById("taskForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await fetch("http://localhost:5000/tasks/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": token },
+        body: JSON.stringify({ title: document.getElementById("task").value })
+      });
+      document.getElementById("task").value = "";
+      loadTasks();
+    });
+
+    async function deleteTask(id){
+      await fetch("http://localhost:5000/tasks/" + id, {
+        method: "DELETE",
+        headers: { "Authorization": token }
+      });
+      loadTasks();
+    }
+
+    // 🔹 Logout function
+    function logout(){
+      localStorage.removeItem("token");
+      window.location.href = "login.html";
+    }
+
+    loadTasks();
+  </script>
+</body>
+
+</html>
